@@ -1,0 +1,2786 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Osaka Spring - Interactive Visual Novel</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #ff6b9d;
+            --secondary: #4ecdc4;
+            --dark: #2c3e50;
+            --light: #f7f1e3;
+            --accent: #ffeaa7;
+            --danger: #e74c3c;
+            --success: #27ae60;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Sans JP', sans-serif;
+            background: #000;
+            color: var(--dark);
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        #game-wrapper {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 100%;
+            height: 100%;
+            max-width: 100vw;
+            max-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: linear-gradient(135deg, #0f0c29 0%, #1a1a2e 50%, #24243e 100%);
+            overflow: hidden;
+        }
+
+        #stats-bar {
+            background: rgba(26, 26, 46, 0.95);
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.3);
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            flex-shrink: 0;
+            font-size: 11px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .stat-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+
+        .stat-day { background: #ff6b9d; }
+        .stat-time { background: #4ecdc4; }
+        .stat-heart { background: #ff6b9d; }
+        .stat-energy { background: #4ecdc4; }
+        .stat-money { background: #ffeaa7; color: #2c3e50; }
+
+        .progress-bar {
+            width: 50px;
+            height: 4px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .fill-heart { background: linear-gradient(90deg, #ff6b9d, #ff8fab); }
+        .fill-energy { background: linear-gradient(90deg, #4ecdc4, #7fdbda); }
+
+        #menu-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .menu-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .menu-btn:active {
+            background: rgba(255,255,255,0.3);
+            transform: scale(0.95);
+        }
+
+        #game-screen {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #background {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            transition: opacity 0.5s ease;
+            z-index: 1;
+        }
+
+        /* BACKGROUNDS - FLAT STRUCTURE WITH FALLBACKS */
+        .bg-room { 
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            background-image: url('./room.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-school-exterior { 
+            background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 100%);
+            background-image: url('./school_exterior.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-school-hallway { 
+            background: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
+            background-image: url('./school_hallway.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-classroom { 
+            background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 100%);
+            background-image: url('./classroom.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-library { 
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            background-image: url('./library.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-rooftop { 
+            background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
+            background-image: url('./rooftop.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-street { 
+            background: linear-gradient(135deg, #533483 0%, #1a1a2e 100%);
+            background-image: url('./street.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-street-evening { 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            background-image: url('./street_evening.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-street-night { 
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 100%);
+            background-image: url('./street_night.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-rain { 
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            background-image: url('./rain.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-park { 
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+            background-image: url('./park.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-cafe { 
+            background: linear-gradient(135deg, #a8c0ff 0%, #3f2b96 100%);
+            background-image: url('./cafe.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-minimarket { 
+            background: linear-gradient(135deg, #2d3436 0%, #1a1a2e 100%);
+            background-image: url('./minimarket.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-warnet { 
+            background: linear-gradient(135deg, #000000 0%, #1a1a2e 100%);
+            background-image: url('./warnet.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-station { 
+            background: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
+            background-image: url('./station.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-festival { 
+            background: linear-gradient(135deg, #ff6b9d 0%, #ffeaa7 100%);
+            background-image: url('./festival.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-fireworks { 
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 100%);
+            background-image: url('./fireworks.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-sunset { 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            background-image: url('./sunset.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+
+        #character-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 20px;
+            z-index: 10;
+            pointer-events: none;
+            min-height: 0;
+        }
+
+        #character-container {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            height: 400px;
+            max-height: 50vh;
+        }
+
+        .character-sprite {
+            width: 100%;
+            height: 100%;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center bottom;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+
+        .character-sprite.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #dialogue-container {
+            position: relative;
+            z-index: 50;
+            padding: 10px;
+            flex-shrink: 0;
+        }
+
+        #dialogue-box {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 12px;
+            padding: 12px 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255,255,255,0.5);
+            max-width: 100%;
+        }
+
+        #speaker-name {
+            font-family: 'Crimson Text', serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #speaker-name.player-speaking {
+            color: #4ecdc4;
+        }
+
+        #speaker-name::before {
+            content: '';
+            width: 3px;
+            height: 16px;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        #speaker-name.player-speaking::before {
+            background: #4ecdc4;
+        }
+
+        #dialogue-text {
+            font-family: 'Crimson Text', serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--dark);
+            min-height: 60px;
+            margin-bottom: 10px;
+            word-wrap: break-word;
+        }
+
+        #choices-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .choice-btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Noto Sans JP', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            text-align: left;
+        }
+
+        .choice-btn.positive {
+            background: linear-gradient(135deg, #ff6b9d, #ff8fab);
+            color: white;
+        }
+
+        .choice-btn.neutral {
+            background: linear-gradient(135deg, #4ecdc4, #7fdbda);
+            color: white;
+        }
+
+        .choice-btn.negative {
+            background: linear-gradient(135deg, #95a5a6, #b8c5c8);
+            color: white;
+        }
+
+        .choice-btn.special {
+            background: linear-gradient(135deg, #ffeaa7, #ffd97f);
+            color: #2c3e50;
+        }
+
+        .choice-btn:active {
+            transform: scale(0.98);
+        }
+
+        .choice-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #shop-menu {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #shop-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            max-width: 400px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .shop-title {
+            font-family: 'Crimson Text', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        .shop-items {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .shop-item {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .shop-item:active {
+            border-color: var(--primary);
+            background: rgba(255,107,157,0.1);
+        }
+
+        .shop-item-info {
+            flex: 1;
+        }
+
+        .shop-item-name {
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 3px;
+        }
+
+        .shop-item-desc {
+            font-size: 11px;
+            color: #666;
+        }
+
+        .shop-item-price {
+            font-weight: 700;
+            color: var(--accent);
+            background: var(--dark);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        #inventory-display {
+            background: rgba(78,205,196,0.1);
+            border: 2px solid var(--secondary);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+
+        .inventory-title {
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .inventory-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .inventory-item {
+            background: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 11px;
+            border: 1px solid var(--secondary);
+        }
+
+        #start-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            color: white;
+            padding: 20px;
+        }
+
+        #title {
+            font-family: 'Crimson Text', serif;
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255,107,157,0.5);
+            text-align: center;
+        }
+
+        #subtitle {
+            font-size: 1.1em;
+            opacity: 0.8;
+            margin-bottom: 30px;
+        }
+
+        #name-input-container {
+            margin-bottom: 25px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        #player-name-input {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            text-align: center;
+            width: 100%;
+        }
+
+        #player-name-input::placeholder {
+            color: rgba(255,255,255,0.5);
+        }
+
+        #start-btn {
+            padding: 15px 50px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #ff6b9d, #ff8fab);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            font-weight: 700;
+            box-shadow: 0 5px 20px rgba(255,107,157,0.4);
+            transition: all 0.3s ease;
+        }
+
+        #start-btn:active {
+            transform: scale(0.95);
+        }
+
+        #save-load-menu {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #save-load-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            max-width: 400px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        #save-load-title {
+            font-family: 'Crimson Text', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        #save-slots {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .save-slot {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+        }
+
+        .save-slot:active {
+            border-color: var(--primary);
+            background: rgba(255,107,157,0.1);
+            transform: scale(0.98);
+        }
+
+        .save-slot.empty {
+            opacity: 0.5;
+        }
+
+        .save-slot-number {
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        #notification {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            background: white;
+            padding: 12px 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            z-index: 300;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            max-width: 250px;
+        }
+
+        #notification.show {
+            transform: translateX(0);
+        }
+
+        .notif-title {
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 3px;
+            font-size: 13px;
+        }
+
+        .notif-text {
+            font-size: 12px;
+            color: var(--dark);
+        }
+
+        #ending-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            color: white;
+            text-align: center;
+            padding: 30px;
+        }
+
+        #ending-title {
+            font-family: 'Crimson Text', serif;
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255,107,157,0.5);
+        }
+
+        #ending-text {
+            font-size: 1.1em;
+            max-width: 500px;
+            line-height: 1.7;
+            margin-bottom: 30px;
+        }
+
+        #restart-btn {
+            padding: 12px 40px;
+            font-size: 16px;
+            background: linear-gradient(135deg, #ff6b9d, #ff8fab);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .close-btn {
+            padding: 10px 20px;
+            background: var(--dark);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="start-screen">
+        <h1 id="title">🌸 Osaka Spring 🌸</h1>
+        <p id="subtitle">~ Interactive Visual Novel ~</p>
+        <div id="name-input-container">
+            <input type="text" id="player-name-input" placeholder="Masukkan namamu..." maxlength="20" value="Kamu">
+        </div>
+        <button id="start-btn" onclick="startGame()">Mulai Cerita</button>
+    </div>
+
+    <div id="game-wrapper" style="display: none;">
+        <div id="game-container">
+            <div id="stats-bar">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <div class="stat-item">
+                        <div class="stat-icon stat-day">📅</div>
+                        <span>D<span id="stat-day">1</span></span>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon stat-time">⏰</div>
+                        <span id="stat-time" style="font-size: 10px;">Pagi</span>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon stat-heart">💕</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill fill-heart" id="affection-bar"></div>
+                        </div>
+                        <span id="stat-affection">0</span>%
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon stat-energy">⚡</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill fill-energy" id="energy-bar"></div>
+                        </div>
+                        <span id="stat-energy">100</span>%
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon stat-money">💰</div>
+                        <span>¥<span id="stat-money">5000</span></span>
+                    </div>
+                </div>
+                <div id="menu-buttons">
+                    <button class="menu-btn" onclick="openSaveMenu()">💾</button>
+                    <button class="menu-btn" onclick="openLoadMenu()">📂</button>
+                </div>
+            </div>
+
+            <div id="game-screen">
+                <div id="background" class="bg-street"></div>
+                
+                <div id="character-area">
+                    <div id="character-container">
+                        <div id="character" class="character-sprite"></div>
+                    </div>
+                </div>
+
+                <div id="dialogue-container">
+                    <div id="dialogue-box">
+                        <div id="speaker-name">Narator</div>
+                        <div id="dialogue-text">
+                            <span id="text-content">Loading...</span>
+                        </div>
+                        <div id="choices-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="shop-menu">
+        <div id="shop-container">
+            <h2 class="shop-title">🏪 Minimarket</h2>
+            
+            <div id="inventory-display">
+                <div class="inventory-title">📦 Inventory Kamu:</div>
+                <div class="inventory-items" id="inventory-items">
+                    <span style="font-size: 11px; opacity: 0.5;">Kosong</span>
+                </div>
+            </div>
+
+            <div class="shop-items" id="shop-items"></div>
+            <button class="close-btn" onclick="closeShop()">Keluar</button>
+        </div>
+    </div>
+
+    <div id="save-load-menu">
+        <div id="save-load-container">
+            <h2 id="save-load-title">Save Game</h2>
+            <div id="save-slots"></div>
+            <button id="close-save-menu" onclick="closeSaveMenu()">Tutup</button>
+        </div>
+    </div>
+
+    <div id="notification">
+        <div class="notif-title"></div>
+        <div class="notif-text"></div>
+    </div>
+
+    <div id="ending-screen">
+        <h1 id="ending-title">Ending Title</h1>
+        <p id="ending-text">Ending text...</p>
+        <button id="restart-btn" onclick="location.reload()">Main Lagi</button>
+    </div>
+
+    <audio id="bgm" loop>
+        <source src="./Fantasy.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="sfx-click">
+        <source src="./Kliks.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const bgm = document.getElementById('bgm');
+        const sfxClick = document.getElementById('sfx-click');
+        let audioEnabled = false;
+
+        function enableAudio() {
+            if (!audioEnabled) {
+                audioEnabled = true;
+                bgm.volume = 0.3;
+                sfxClick.volume = 0.5;
+            }
+        }
+
+        function playBGM() {
+            enableAudio();
+            bgm.play().catch(e => console.log('BGM prevented'));
+        }
+
+        function playClickSound() {
+            enableAudio();
+            sfxClick.currentTime = 0;
+            sfxClick.play().catch(e => console.log('SFX prevented'));
+        }
+
+        let gameState = {
+            playerName: 'Kamu',
+            day: 1,
+            time: 'Pagi',
+            affection: 0,
+            energy: 100,
+            money: 5000,
+            currentScene: 'prolog_start',
+            history: [],
+            inventory: [],
+            
+            memory: {
+                helped_with_books: false,
+                was_rude_first_meeting: false,
+                refused_to_help: false,
+                sat_together: false,
+                borrowed_notes: false,
+                refused_notes: false,
+                walked_home_together: false,
+                walked_alone: false,
+                showed_empathy: false,
+                was_cold: false,
+                support_dream: false,
+                told_to_obey_parents: false,
+                held_hand_in_rain: false,
+                left_in_rain: false,
+                got_phone_number: false,
+                gave_gift: false,
+                gave_chocolate: false,
+                gave_flower: false,
+                gave_book: false,
+                gifts_received: [],
+                phone_conversations: 0,
+                dates_count: 0,
+                confessed: false,
+                dating: false,
+                rejected_confession: false,
+                first_kiss: false,
+                went_to_cafe: false,
+                went_to_park: false,
+                festival_attended: false,
+                complimented_at_festival: false
+            },
+            
+            flags: {
+                can_call_miwa: false,
+                festival_invited: false,
+                confession_ready: false,
+                phone_unlocked: false
+            }
+        };
+
+        const shopItems = [
+            {
+                id: 'chocolate',
+                name: '🍫 Coklat',
+                desc: 'Coklat manis kesukaan Miwa (+10 Affection)',
+                price: 500,
+                affection: 10,
+                memory_tag: 'chocolate'
+            },
+            {
+                id: 'flower',
+                name: '🌹 Bunga',
+                desc: 'Bunga cantik untuk orang spesial (+20 Affection)',
+                price: 1000,
+                affection: 20,
+                memory_tag: 'flower'
+            },
+            {
+                id: 'book',
+                name: '📖 Novel',
+                desc: 'Novel sastra yang Miwa suka (+30 Affection)',
+                price: 1500,
+                affection: 30,
+                memory_tag: 'book'
+            },
+            {
+                id: 'snack',
+                name: '🍱 Snack',
+                desc: 'Snack untuk energi (+20 Energy)',
+                price: 200,
+                affection: 0,
+                energy: 20,
+                memory_tag: 'snack'
+            }
+        ];
+
+        function openShop() {
+            const container = document.getElementById('shop-items');
+            container.innerHTML = '';
+            
+            shopItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'shop-item';
+                div.innerHTML = `
+                    <div class="shop-item-info">
+                        <div class="shop-item-name">${item.name}</div>
+                        <div class="shop-item-desc">${item.desc}</div>
+                    </div>
+                    <div class="shop-item-price">¥${item.price}</div>
+                `;
+                div.onclick = () => buyItem(item);
+                container.appendChild(div);
+            });
+            
+            updateInventoryDisplay();
+            document.getElementById('shop-menu').style.display = 'flex';
+        }
+
+        function closeShop() {
+            document.getElementById('shop-menu').style.display = 'none';
+        }
+
+        function buyItem(item) {
+            if (gameState.money >= item.price) {
+                playClickSound();
+                gameState.money -= item.price;
+                gameState.inventory.push(item);
+                updateStats();
+                updateInventoryDisplay();
+                showNotification('Dibeli!', `${item.name} - ¥${item.price}`);
+            } else {
+                showNotification('Uang Kurang!', 'Kamu tidak punya cukup uang');
+            }
+        }
+
+        function updateInventoryDisplay() {
+            const container = document.getElementById('inventory-items');
+            if (gameState.inventory.length === 0) {
+                container.innerHTML = '<span style="font-size: 11px; opacity: 0.5;">Kosong</span>';
+            } else {
+                container.innerHTML = '';
+                gameState.inventory.forEach((item, idx) => {
+                    const span = document.createElement('span');
+                    span.className = 'inventory-item';
+                    span.textContent = item.name;
+                    container.appendChild(span);
+                });
+            }
+        }
+
+        function hasItem(itemId) {
+            return gameState.inventory.some(item => item.id === itemId);
+        }
+
+        function useItem(itemId) {
+            const itemIndex = gameState.inventory.findIndex(item => item.id === itemId);
+            if (itemIndex !== -1) {
+                const item = gameState.inventory[itemIndex];
+                gameState.inventory.splice(itemIndex, 1);
+                
+                if (item.affection) {
+                    gameState.affection += item.affection;
+                    gameState.memory.gave_gift = true;
+                    gameState.memory.gifts_received.push(item.memory_tag);
+                    
+                    if (item.id === 'chocolate') gameState.memory.gave_chocolate = true;
+                    if (item.id === 'flower') gameState.memory.gave_flower = true;
+                    if (item.id === 'book') gameState.memory.gave_book = true;
+                }
+                if (item.energy) {
+                    gameState.energy = Math.min(100, gameState.energy + item.energy);
+                }
+                
+                updateStats();
+                updateInventoryDisplay();
+                return item;
+            }
+            return null;
+        }
+
+        // CHARACTER IMAGES - FLAT STRUCTURE
+        const characterImages = {
+            'miwa_neutral': './miwa_neutral.png',
+            'miwa_happy': './miwa_happy.png',
+            'miwa_sad': './miwa_sad.png',
+            'miwa_angry': './miwa_angry.png',
+            'miwa_shy': './miwa_shy.png',
+            'miwa_kimono': './miwa_kimono.png',
+            'miwa_falling': './miwa_falling.png'
+        };
+
+        // SCENES DATABASE - COMPLETE
+        const scenes = {
+            prolog_start: {
+                bg: 'bg-street',
+                char: null,
+                speaker: 'Narator',
+                text: 'Osaka, awal musim semi. Bunga sakura mulai bermekaran. Hari ini adalah hari pertamamu di sekolah baru setelah pindah karena pekerjaan ayahmu.',
+                choices: [
+                    { text: 'Mulai berjalan ke sekolah', next: 'prolog_walking' }
+                ]
+            },
+
+            prolog_walking: {
+                bg: 'bg-street',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau berjalan menyusuri jalanan Osaka yang ramai. Suasana kota besar ini terasa asing namun menarik. Di perempatan jalan yang ramai, kau terburu-buru karena takut terlambat.',
+                choices: [
+                    { text: 'Lanjut berlari', next: 'prolog_collision' }
+                ]
+            },
+
+            prolog_collision: {
+                bg: 'bg-street',
+                char: 'miwa_falling',
+                speaker: 'Narator',
+                text: 'BRUK! Kau tidak sengaja menabrak seseorang. Setumpuk buku jatuh berserakan di aspal. Di depanmu, seorang gadis dengan rambut hitam panjang hampir terjatuh.',
+                choices: [
+                    { text: 'Lanjut...', next: 'prolog_miwa_speak' }
+                ]
+            },
+
+            prolog_miwa_speak: {
+                bg: 'bg-street',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Ah... maaf! Aku nggak lihat jalan.',
+                choices: [
+                    { text: '"Harusnya aku yang minta maaf..."', type: 'positive', next: 'prolog_help', effect: { affection: 5 } },
+                    { text: '"Kamu yang nggak hati-hati!"', type: 'negative', next: 'prolog_rude', effect: { affection: -10, memory: { was_rude_first_meeting: true } } }
+                ]
+            },
+
+            prolog_help: {
+                bg: 'bg-street',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Kau segera membantunya memungut buku-buku yang berserakan. Salah satu buku adalah catatan penuh coretan puisi dan cerita pendek.',
+                choices: [
+                    { text: 'Lanjut...', next: 'prolog_books', effect: { memory: { helped_with_books: true } } }
+                ]
+            },
+
+            prolog_rude: {
+                bg: 'bg-street',
+                char: 'miwa_angry',
+                speaker: 'Miwa',
+                text: 'Oh... maaf. Aku memang ceroboh.',
+                choices: [
+                    { text: 'Bantu ambil buku', type: 'positive', next: 'prolog_books', effect: { affection: 3, memory: { helped_with_books: true } } },
+                    { text: 'Pergi begitu saja', type: 'negative', next: 'prolog_leave_bad', effect: { affection: -5, memory: { refused_to_help: true } } }
+                ]
+            },
+
+            prolog_books: {
+                bg: 'bg-street',
+                char: 'miwa_shy',
+                speaker: '{name}',
+                text: 'Buku-bukumu... ada yang tentang sastra ya? Kamu suka menulis?',
+                choices: [
+                    { text: 'Lanjut...', next: 'prolog_poetry' }
+                ]
+            },
+
+            prolog_poetry: {
+                bg: 'bg-street',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'I-iya... aku suka menulis cerita dan puisi. Ah, terima kasih sudah membantu! Namaku Miwa. Kamu siswa baru di sekolah kan?',
+                choices: [
+                    { text: '"Iya, aku baru pindah. Namaku {name}"', type: 'positive', next: 'prolog_introduce', effect: { affection: 5 } },
+                    { text: '"Iya. Sampai jumpa."', type: 'neutral', next: 'day1_school_arrive', effect: { affection: 0 } }
+                ]
+            },
+
+            prolog_introduce: {
+                bg: 'bg-street',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Senang berkenalan denganmu, {name}! Sepertinya kita satu sekolah. Semoga bisa bertemu lagi di kelas!',
+                choices: [
+                    { text: 'Menuju sekolah', next: 'day1_school_arrive' }
+                ]
+            },
+
+            prolog_leave_bad: {
+                bg: 'bg-street',
+                char: 'miwa_sad',
+                speaker: 'Narator',
+                text: 'Kau meninggalkan gadis itu sendirian mengumpulkan bukunya. Entah kenapa, ada perasaan bersalah yang mengganjal di hatimu.',
+                choices: [
+                    { text: 'Menuju sekolah', next: 'day1_school_arrive' }
+                ]
+            },
+
+            day1_school_arrive: {
+                bg: 'bg-school-exterior',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau tiba di sekolah. Gedung tiga lantai dengan halaman luas dan pohon sakura yang sedang mekar. Siswa-siswa berlalu-lalang dengan seragam rapi.',
+                choices: [
+                    { text: 'Masuk ke kelas', next: 'day1_classroom' }
+                ]
+            },
+
+            day1_classroom: {
+                bg: 'bg-classroom',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau duduk di bangku paling belakang dekat jendela. Guru memperkenalkanmu ke kelas, dan beberapa siswa melirik dengan penasaran. Tiba-tiba, pintu kelas terbuka.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day1_miwa_enter' }
+                ]
+            },
+
+            day1_miwa_enter: {
+                bg: 'bg-classroom',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Miwa masuk kelas dengan membawa tas dan buku-buku. Matanya bertemu denganmu sekilas, dan ia terlihat sedikit terkejut.',
+                choices: [
+                    { text: 'Tersenyum ke arahnya', type: 'positive', next: 'day1_smile', effect: { affection: 5 } },
+                    { text: 'Pura-pura tidak lihat', type: 'neutral', next: 'day1_ignore', effect: { affection: 0 } }
+                ]
+            },
+
+            day1_smile: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Narator',
+                text: 'Miwa membalas senyummu dengan canggung. Ia duduk beberapa bangku di depanmu dan sesekali menoleh ke belakang.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day1_break' }
+                ]
+            },
+
+            day1_ignore: {
+                bg: 'bg-classroom',
+                char: null,
+                speaker: 'Narator',
+                text: 'Miwa duduk di bangku depan tanpa berbicara lagi. Pelajaran dimulai.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day1_break' }
+                ]
+            },
+
+            day1_break: {
+                bg: 'bg-classroom',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Waktu istirahat tiba. Beberapa teman baru mencoba mengajakmu ngobrol, tapi kau melihat Miwa duduk sendirian di pojok kelas, membaca buku dengan tenang.',
+                choices: [
+                    { text: 'Dekati Miwa', type: 'positive', next: 'day1_talk', effect: { affection: 8 } },
+                    { text: 'Gabung teman lain', type: 'neutral', next: 'day1_friends', effect: { affection: 0 } },
+                    { text: 'Ke kantin sendiri', type: 'neutral', next: 'day1_end', effect: { affection: 0 } }
+                ]
+            },
+
+            day1_talk: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Oh, {name}! Mau duduk di sini? Aku senang kita sekelas!',
+                choices: [
+                    { text: '"Boleh! Kamu lagi baca apa?"', type: 'positive', next: 'day1_books', effect: { affection: 5 } },
+                    { text: '"Iya, sebentar aja."', type: 'neutral', next: 'day1_end', effect: { affection: 2 } }
+                ]
+            },
+
+            day1_books: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Aku lagi baca novel misteri! Kamu suka baca juga? Aku punya banyak rekomendasi lho!',
+                choices: [
+                    { text: '"Kedengarannya menarik! Ceritain dong!"', type: 'positive', next: 'day1_interest', effect: { affection: 10, memory: { sat_together: true } } },
+                    { text: '"Wah keren. Aku kurang suka baca sih."', type: 'neutral', next: 'day1_end', effect: { affection: 3 } }
+                ]
+            },
+
+            day1_interest: {
+                bg: 'bg-classroom',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'Benarkah? Aku senang sekali ada yang tertarik! Biasanya teman-teman bilang aku terlalu serius... Nanti aku ceritain tentang novel favoritku ya!',
+                choices: [
+                    { text: 'Lanjut...', next: 'day1_end' }
+                ]
+            },
+
+            day1_friends: {
+                bg: 'bg-classroom',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau menghabiskan istirahat bersama teman-teman baru. Miwa tetap sendiri di pojoknya, sesekali melirik ke arahmu.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day1_end' }
+                ]
+            },
+
+            day1_end: {
+                bg: 'bg-street-evening',
+                char: null,
+                speaker: 'Narator',
+                text: 'Hari pertama selesai. Langit sore berwarna jingga kemerahan. Kau berjalan pulang sambil memikirkan hari yang menarik ini.',
+                choices: [
+                    { text: 'Pulang', next: 'home_evening_day1', effect: { time: 'Sore' } }
+                ]
+            },
+
+            home_evening_day1: {
+                bg: 'bg-room',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau sampai di rumah. Hari pertama yang cukup melelahkan. Apa yang ingin kamu lakukan?',
+                choices: [
+                    { text: 'Istirahat', next: 'home_rest_day1', effect: { energy: 30 } },
+                    { text: 'Main game', next: 'home_game_day1', effect: { energy: -10 } },
+                    { text: 'Langsung tidur', next: 'day2_start', effect: { energy: 100, time: 'Pagi', day: 2 } }
+                ]
+            },
+
+            home_rest_day1: {
+                bg: 'bg-room',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau beristirahat sebentar. Energi pulih sedikit.',
+                choices: [
+                    { text: 'Main game', next: 'home_game_day1', effect: { energy: -10 } },
+                    { text: 'Tidur', next: 'day2_start', effect: { energy: 100, time: 'Pagi', day: 2 } }
+                ]
+            },
+
+            home_game_day1: {
+                bg: 'bg-room',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau main game sebentar untuk relaksasi. Cukup menyenangkan, tapi sedikit lelah.',
+                choices: [
+                    { text: 'Tidur', next: 'day2_start', effect: { energy: 100, time: 'Pagi', day: 2 } }
+                ]
+            },
+
+            day2_start: {
+                bg: 'bg-classroom',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Hari kedua di sekolah. Miwa datang dan duduk di bangku yang sama seperti kemarin. Ia tersenyum melihatmu.',
+                choices: [
+                    { text: 'Sapa dia', type: 'positive', next: 'day2_greet', effect: { affection: 5 } },
+                    { text: 'Diamkan saja', type: 'neutral', next: 'day2_silent', effect: { affection: 0 } }
+                ]
+            },
+
+            day2_greet: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Pagi, {name}! Tidur nyenyak semalam? Oh iya, kamu sudah dapat catatan pelajaran kemarin? Aku bisa pinjamkan kalau mau.',
+                choices: [
+                    { text: '"Boleh! Terima kasih banyak!"', type: 'positive', next: 'day2_borrow', effect: { affection: 8, memory: { borrowed_notes: true } } },
+                    { text: '"Nggak usah, aku bisa nyatet sendiri."', type: 'neutral', next: 'day2_refuse', effect: { affection: -3, memory: { refused_notes: true } } }
+                ]
+            },
+
+            day2_borrow: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Sama-sama! Nanti pulang sekolah kukasih ya. Oh iya, kamu mau pulang bareng?',
+                choices: [
+                    { text: '"Boleh! Kebetulan searah."', next: 'day2_afternoon', effect: { affection: 5 } }
+                ]
+            },
+
+            day2_refuse: {
+                bg: 'bg-classroom',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Oh... oke deh. Kalau butuh apa-apa bilang ya.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day2_afternoon' }
+                ]
+            },
+
+            day2_silent: {
+                bg: 'bg-classroom',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Kau tidak menyapa Miwa. Ia terlihat sedikit kecewa tapi tidak mengatakan apa-apa. Hari berjalan seperti biasa.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day2_afternoon' }
+                ]
+            },
+
+            day2_afternoon: {
+                bg: 'bg-school-hallway',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Sepulang sekolah, kamu melihat Miwa berjalan sendirian menuju gerbang.',
+                choices: [
+                    { text: 'Ajak pulang bareng', type: 'positive', next: 'day2_walk_together', effect: { affection: 10, memory: { walked_home_together: true } } },
+                    { text: 'Pulang sendiri', type: 'neutral', next: 'home_evening_day2', effect: { time: 'Sore', memory: { walked_alone: true } } }
+                ]
+            },
+
+            day2_walk_together: {
+                bg: 'bg-street-evening',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Ah, {name}! Mau pulang bareng? Kebetulan sekali!',
+                choices: [
+                    { text: '"Iya, kamu tinggal di mana?"', next: 'day2_walk_chat' }
+                ]
+            },
+
+            day2_walk_chat: {
+                bg: 'bg-street-evening',
+                char: 'miwa_neutral',
+                speaker: 'Miwa',
+                text: 'Aku tinggal di apartemen deket stasiun. Sama orang tuaku yang sibuk kerja. Mereka jarang di rumah, jadi aku sering sendirian.',
+                choices: [
+                    { text: '"Pasti kesepian ya..."', type: 'positive', next: 'day2_empathy', effect: { affection: 5, memory: { showed_empathy: true } } },
+                    { text: '"Oh gitu."', type: 'neutral', next: 'day2_normal', effect: { affection: 0, memory: { was_cold: true } } }
+                ]
+            },
+
+            day2_empathy: {
+                bg: 'bg-street-evening',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'Iya... makanya aku senang bisa ngobrol sama kamu. Rasanya punya teman yang mengerti itu... menyenangkan.',
+                choices: [
+                    { text: '"Kapan-kapan kita ngobrol lagi ya!"', next: 'day2_exchange_number', effect: { affection: 10 } }
+                ]
+            },
+
+            day2_normal: {
+                bg: 'bg-street-evening',
+                char: 'miwa_neutral',
+                speaker: 'Miwa',
+                text: 'Iya... ya sudah biasa sih.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day2_walk_end' }
+                ]
+            },
+
+            day2_exchange_number: {
+                bg: 'bg-street-evening',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Benarkah? Um... kalau begitu... boleh tukar nomor HP? Jadi kalau ada apa-apa bisa kontak!',
+                choices: [
+                    { text: '"Boleh banget!"', type: 'positive', next: 'day2_got_number', effect: { affection: 15, memory: { got_phone_number: true }, flags: { can_call_miwa: true, phone_unlocked: true } } },
+                    { text: '"Lain kali aja deh."', type: 'negative', next: 'day2_walk_end', effect: { affection: -5 } }
+                ]
+            },
+
+            day2_got_number: {
+                bg: 'bg-street-evening',
+                char: 'miwa_shy',
+                speaker: 'Narator',
+                text: 'Kalian bertukar nomor HP. Miwa tersenyum senang. Ini momen penting - sekarang kamu bisa menghubungi Miwa kapan saja!',
+                choices: [
+                    { text: 'Lanjut...', next: 'day2_walk_end' }
+                ]
+            },
+
+            day2_walk_end: {
+                bg: 'bg-street-evening',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Nah, apartemenku sampai. Terima kasih sudah menemaniku, {name}. Sampai besok!',
+                choices: [
+                    { text: 'Sampai rumah', next: 'home_evening_day2', effect: { time: 'Sore' } }
+                ]
+            },
+
+            home_evening_day2: {
+                bg: 'bg-room',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau sampai di rumah. Malam mulai turun. Apa yang ingin kamu lakukan?',
+                choices: function() {
+                    let choices = [
+                        { text: 'Istirahat', next: 'home_rest_evening', effect: { energy: 30 } },
+                        { text: 'Ke Minimarket', next: 'goto_minimarket' },
+                        { text: 'Kerja Freelance (¥150)', next: 'home_work', effect: { energy: -30, money: 150 } }
+                    ];
+                    
+                    if (gameState.flags.can_call_miwa) {
+                        choices.push({ text: '📱 Telpon Miwa', type: 'special', next: 'phone_miwa_first' });
+                    }
+                    
+                    choices.push({ text: 'Tidur', next: 'day3_start', effect: { energy: 100, time: 'Pagi', day: 3 } });
+                    
+                    return choices;
+                }
+            },
+
+            goto_minimarket: {
+                bg: 'bg-minimarket',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kamu pergi ke minimarket terdekat. Ada beberapa barang yang bisa dibeli.',
+                choices: [
+                    { text: 'Lihat barang', next: 'open_shop_scene' },
+                    { text: 'Kembali', next: 'home_evening_day2' }
+                ]
+            },
+
+            open_shop_scene: {
+                bg: 'bg-minimarket',
+                char: null,
+                speaker: 'Narator',
+                text: '[Shop akan terbuka]',
+                choices: [],
+                autoAction: 'openShop'
+            },
+
+            home_rest_evening: {
+                bg: 'bg-room',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau beristirahat sebentar. Energi pulih.',
+                choices: function() {
+                    let choices = [
+                        { text: 'Ke Minimarket', next: 'goto_minimarket' },
+                        { text: 'Kerja Freelance', next: 'home_work', effect: { energy: -30, money: 150 } }
+                    ];
+                    
+                    if (gameState.flags.can_call_miwa) {
+                        choices.push({ text: '📱 Telpon Miwa', type: 'special', next: 'phone_miwa_first' });
+                    }
+                    
+                    choices.push({ text: 'Tidur', next: 'day3_start', effect: { energy: 100, time: 'Pagi', day: 3 } });
+                    
+                    return choices;
+                }
+            },
+
+            home_work: {
+                bg: 'bg-room',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau mengerjakan pekerjaan freelance. Dapat uang ¥150 tapi cukup melelahkan.',
+                choices: function() {
+                    let choices = [
+                        { text: 'Istirahat', next: 'home_rest_evening', effect: { energy: 20 } }
+                    ];
+                    
+                    if (gameState.flags.can_call_miwa) {
+                        choices.push({ text: '📱 Telpon Miwa', type: 'special', next: 'phone_miwa_first' });
+                    }
+                    
+                    choices.push({ text: 'Tidur', next: 'day3_start', effect: { energy: 100, time: 'Pagi', day: 3 } });
+                    
+                    return choices;
+                }
+            },
+
+            phone_miwa_first: {
+                bg: 'bg-room',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Halo {name}! Wah aku kaget kamu nelpon! Ada apa?',
+                choices: [
+                    { text: '"Cuma pengen ngobrol aja."', type: 'positive', next: 'phone_chat_1', effect: { affection: 5, memory: { phone_conversations: 1 } } },
+                    { text: '"Nggak ada, salah pencet."', type: 'negative', next: 'phone_hangup_rude', effect: { affection: -5 } }
+                ]
+            },
+
+            phone_chat_1: {
+                bg: 'bg-room',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'Benarkah? Aku juga senang ngobrol sama kamu... Um, gimana harimu tadi?',
+                choices: [
+                    { text: '"Lumayan. Kamu gimana?"', next: 'phone_chat_2', effect: { affection: 3 } }
+                ]
+            },
+
+            phone_chat_2: {
+                bg: 'bg-room',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Aku habis nulis cerita! Tapi masih belum selesai... Oh iya, besok kita ketemu lagi kan? Aku tunggu!',
+                choices: [
+                    { text: '"Tentu! Sampai besok ya!"', next: 'phone_end_sweet', effect: { affection: 5 } }
+                ]
+            },
+
+            phone_end_sweet: {
+                bg: 'bg-room',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'Hehe... Sampai besok, {name}! Selamat malam~',
+                choices: function() {
+                    let choices = [
+                        { text: 'Istirahat', next: 'home_rest_evening', effect: { energy: 20 } }
+                    ];
+                    
+                    choices.push({ text: 'Tidur', next: 'day3_start', effect: { energy: 100, time: 'Pagi', day: 3 } });
+                    
+                    return choices;
+                }
+            },
+
+            phone_hangup_rude: {
+                bg: 'bg-room',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Oh... oke. Sampai besok...',
+                choices: [
+                    { text: 'Tutup telpon', next: 'home_evening_day2' }
+                ]
+            },
+
+            day3_start: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Narator',
+                text: 'Hari ketiga. Miwa terlihat ceria pagi ini. Ia menyapamu dengan senyuman.',
+                choices: function() {
+                    let choices = [
+                        { text: 'Sapa balik', type: 'positive', next: 'day3_greet', effect: { affection: 3 } }
+                    ];
+                    
+                    if (gameState.inventory.length > 0) {
+                        choices.unshift({ text: '🎁 Kasih hadiah ke Miwa', type: 'special', next: 'day3_give_gift' });
+                    }
+                    
+                    return choices;
+                }
+            },
+
+            day3_give_gift: {
+                bg: 'bg-classroom',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Kamu ingin memberikan hadiah apa ke Miwa?',
+                choices: function() {
+                    let choices = [];
+                    
+                    gameState.inventory.forEach(item => {
+                        choices.push({
+                            text: `Berikan ${item.name}`,
+                            type: 'positive',
+                            next: 'gift_reaction_' + item.id,
+                            effect: { useItem: item.id }
+                        });
+                    });
+                    
+                    choices.push({ text: 'Batal', next: 'day3_greet' });
+                    
+                    return choices;
+                }
+            },
+
+            gift_reaction_chocolate: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Wah, coklat! Ini kesukaan aku! Terima kasih {name}! Kamu baik sekali~',
+                choices: [
+                    { text: '"Sama-sama!"', next: 'day3_after_gift', effect: { affection: 10 } }
+                ]
+            },
+
+            gift_reaction_flower: {
+                bg: 'bg-classroom',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'B-bunga?! Untuk aku? I-ini... terima kasih... aku akan jaga baik-baik!',
+                choices: [
+                    { text: '"Aku harap kamu suka."', next: 'day3_after_gift', effect: { affection: 20 } }
+                ]
+            },
+
+            gift_reaction_book: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Novel ini?! Aku sudah lama ingin baca ini! {name}... kamu ingat aku suka sastra ya? Terima kasih banyak!',
+                choices: [
+                    { text: '"Tentu aku ingat!"', next: 'day3_after_gift', effect: { affection: 30 } }
+                ]
+            },
+
+            day3_after_gift: {
+                bg: 'bg-classroom',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'Aku... aku benar-benar senang. Kamu orang pertama yang memberiku hadiah seperti ini...',
+                choices: [
+                    { text: 'Lanjut...', next: 'day3_continue' }
+                ]
+            },
+
+            day3_greet: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Pagi {name}! Hari ini aku semangat!',
+                choices: [
+                    { text: 'Lanjut...', next: 'day3_continue' }
+                ]
+            },
+
+            day3_continue: {
+                bg: 'bg-classroom',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Hari berjalan normal. Setelah sekolah, Miwa mengajakmu jalan.',
+                choices: [
+                    { text: 'Ikut dia', next: 'day3_walk' },
+                    { text: 'Pulang sendiri', next: 'home_evening_day3', effect: { affection: -5 } }
+                ]
+            },
+
+            day3_walk: {
+                bg: 'bg-street-evening',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Ayo jalan-jalan sebentar! Aku mau nunjukin tempat favoritku.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day3_park', effect: { affection: 5 } }
+                ]
+            },
+
+            day3_park: {
+                bg: 'bg-park',
+                char: 'miwa_happy',
+                speaker: 'Narator',
+                text: 'Miwa membawamu ke taman kecil dengan pohon sakura. Tempat yang sangat indah dan tenang.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day3_park_talk' }
+                ]
+            },
+
+            day3_park_talk: {
+                bg: 'bg-park',
+                char: 'miwa_neutral',
+                speaker: 'Miwa',
+                text: 'Ini tempat favoritku. Aku sering kesini kalau lagi sedih atau pengen nulis. Kamu... orang pertama yang kubawa kesini.',
+                choices: [
+                    { text: '"Terima kasih sudah berbagi ini denganku."', type: 'positive', next: 'day3_park_sweet', effect: { affection: 15 } },
+                    { text: '"Tempatnya bagus ya."', type: 'neutral', next: 'day3_park_normal', effect: { affection: 5 } }
+                ]
+            },
+
+            day3_park_sweet: {
+                bg: 'bg-park',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: '{name}... aku senang bisa berbagi tempat spesial ini denganmu. Entah kenapa... aku merasa nyaman di dekatmu.',
+                choices: [
+                    { text: 'Lanjut...', next: 'home_evening_day3', effect: { time: 'Malam', affection: 10 } }
+                ]
+            },
+
+            day3_park_normal: {
+                bg: 'bg-park',
+                char: 'miwa_neutral',
+                speaker: 'Miwa',
+                text: 'Iya... aku suka tempat ini.',
+                choices: [
+                    { text: 'Lanjut...', next: 'home_evening_day3', effect: { time: 'Malam' } }
+                ]
+            },
+
+            home_evening_day3: {
+                bg: 'bg-room',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau sampai di rumah. Hari yang menarik. Besok akan ada event penting...',
+                choices: [
+                    { text: 'Tidur', next: 'rain_event_start', effect: { energy: 100, time: 'Siang', day: 5 } }
+                ]
+            },
+
+            rain_event_start: {
+                bg: 'bg-rain',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Hari kelima. Saat pulang sekolah, hujan tiba-tiba turun sangat deras. Kamu dan Miwa terjebak di halte bus tanpa payung.',
+                choices: [
+                    { text: 'Lanjut...', next: 'rain_event_talk' }
+                ]
+            },
+
+            rain_event_talk: {
+                bg: 'bg-rain',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Hujannya deras sekali... aku lupa bawa payung. Sepertinya nggak akan reda sebentar lagi.',
+                choices: [
+                    { text: '"Aku tungguin kamu sampai reda."', type: 'positive', next: 'rain_wait', effect: { affection: 10 } },
+                    { text: '"Maaf ya, aku harus pulang."', type: 'negative', next: 'rain_leave', effect: { affection: -15, memory: { left_in_rain: true } } }
+                ]
+            },
+
+            rain_wait: {
+                bg: 'bg-rain',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: '{name}... terima kasih. Kamu benar-benar baik...',
+                choices: [
+                    { text: 'Lanjut...', next: 'rain_conversation' }
+                ]
+            },
+
+            rain_conversation: {
+                bg: 'bg-rain',
+                char: 'miwa_sad',
+                speaker: 'Narator',
+                text: 'Kalian duduk berdampingan di halte. Suara hujan memenuhi keheningan. Miwa mulai membuka pembicaraan yang serius.',
+                choices: [
+                    { text: 'Lanjut...', next: 'rain_dream_talk' }
+                ]
+            },
+
+            rain_dream_talk: {
+                bg: 'bg-rain',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: '{name}... boleh aku cerita sesuatu? Sebenarnya... aku punya mimpi untuk jadi penulis profesional. Tapi orang tuaku nggak setuju. Mereka mau aku jadi dokter seperti mereka.',
+                choices: [
+                    { text: '"Kamu harus kejar mimpimu!"', type: 'positive', next: 'rain_support_dream', effect: { affection: 15, memory: { support_dream: true } } },
+                    { text: '"Mungkin orang tuamu punya alasan..."', type: 'neutral', next: 'rain_realistic', effect: { affection: 5 } },
+                    { text: '"Turuti orang tua aja."', type: 'negative', next: 'rain_parents_side', effect: { affection: -10, memory: { told_to_obey_parents: true } } }
+                ]
+            },
+
+            rain_support_dream: {
+                bg: 'bg-rain',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Benarkah? Kamu... kamu mendukungku? Aku... aku sangat senang mendengarnya! Kamu orang pertama yang bilang begitu!',
+                choices: [
+                    { text: '"Tentu saja. Aku akan selalu mendukungmu."', next: 'rain_moment', effect: { affection: 10 } }
+                ]
+            },
+
+            rain_realistic: {
+                bg: 'bg-rain',
+                char: 'miwa_neutral',
+                speaker: 'Miwa',
+                text: 'Iya... mungkin. Tapi rasanya berat kalau harus melepaskan yang aku cintai.',
+                choices: [
+                    { text: 'Lanjut...', next: 'rain_moment' }
+                ]
+            },
+
+            rain_parents_side: {
+                bg: 'bg-rain',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Oh... begitu. Mungkin kamu benar...',
+                choices: [
+                    { text: 'Lanjut...', next: 'rain_moment' }
+                ]
+            },
+
+            rain_moment: {
+                bg: 'bg-rain',
+                char: 'miwa_shy',
+                speaker: 'Narator',
+                text: 'Keheningan kembali. Kalian duduk berdampingan, mendengarkan suara hujan. Tanpa sengaja, tangan kalian bersentuhan.',
+                choices: [
+                    { text: 'Genggam tangannya', type: 'positive', next: 'rain_hold_hand', effect: { affection: 20, memory: { held_hand_in_rain: true } } },
+                    { text: 'Tarik tangan', type: 'neutral', next: 'rain_pull_back', effect: { affection: 5 } }
+                ]
+            },
+
+            rain_hold_hand: {
+                bg: 'bg-rain',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: '{name}...?',
+                choices: [
+                    { text: '"Maaf... tanganmu dingin. Aku hangatkan."', next: 'rain_romantic_moment', effect: { affection: 15 } }
+                ]
+            },
+
+            rain_romantic_moment: {
+                bg: 'bg-rain',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'T-terima kasih... tanganmu hangat... Aku... aku merasa aman di sampingmu...',
+                choices: [
+                    { text: 'Lanjut...', next: 'rain_end' }
+                ]
+            },
+
+            rain_pull_back: {
+                bg: 'bg-rain',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Kau menarik tanganmu. Suasana menjadi sedikit canggung.',
+                choices: [
+                    { text: 'Lanjut...', next: 'rain_end' }
+                ]
+            },
+
+            rain_end: {
+                bg: 'bg-street-night',
+                char: null,
+                speaker: 'Narator',
+                text: 'Hujan mulai reda. Kalian berpisah di perempatan. Ada perasaan berbeda yang tersisa di hatimu malam ini.',
+                choices: [
+                    { text: 'Pulang', next: 'home_night_day5', effect: { time: 'Malam' } }
+                ]
+            },
+
+            rain_leave: {
+                bg: 'bg-rain',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Oh... iya. Hati-hati ya...',
+                choices: [
+                    { text: 'Pulang', next: 'home_night_day5', effect: { time: 'Malam' } }
+                ]
+            },
+
+            home_night_day5: {
+                bg: 'bg-room',
+                char: null,
+                speaker: 'Narator',
+                text: 'Kau sampai di rumah dengan basah kuyup. Hari yang penuh emosi.',
+                choices: [
+                    { text: 'Tidur', next: 'day10_start', effect: { energy: 100, time: 'Pagi', day: 10 } }
+                ]
+            },
+
+            day10_start: {
+                bg: 'bg-classroom',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Beberapa hari berlalu. Hubunganmu dengan Miwa semakin dekat. Tapi hari ini, kamu melihat ada yang berbeda...',
+                choices: [
+                    { text: 'Lanjut...', next: 'day10_notice' }
+                ]
+            },
+
+            day10_notice: {
+                bg: 'bg-classroom',
+                char: 'miwa_sad',
+                speaker: 'Narator',
+                text: 'Miwa terlihat murung sejak pagi. Ia tidak banyak bicara dan sesekali terlihat menahan air mata.',
+                choices: [
+                    { text: 'Tanya kenapa', type: 'positive', next: 'day10_ask', effect: { affection: 5 } },
+                    { text: 'Biarkan saja', type: 'negative', next: 'day10_ignore', effect: { affection: -10 } }
+                ]
+            },
+
+            day10_ask: {
+                bg: 'bg-classroom',
+                char: 'miwa_sad',
+                speaker: '{name}',
+                text: 'Miwa, kamu kenapa? Ada yang bisa aku bantu?',
+                choices: [
+                    { text: 'Lanjut...', next: 'day10_miwa_respond' }
+                ]
+            },
+
+            day10_miwa_respond: {
+                bg: 'bg-classroom',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Aku... nanti istirahat aja ya. Aku mau cerita.',
+                choices: [
+                    { text: 'Tunggu istirahat', next: 'rooftop_event' }
+                ]
+            },
+
+            day10_ignore: {
+                bg: 'bg-classroom',
+                char: 'miwa_sad',
+                speaker: 'Narator',
+                text: 'Kau memilih untuk tidak bertanya. Miwa terlihat semakin sedih sepanjang hari.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day15_festival_invite', effect: { affection: -10 } }
+                ]
+            },
+
+            rooftop_event: {
+                bg: 'bg-rooftop',
+                char: null,
+                speaker: 'Narator',
+                text: 'Saat istirahat, kamu naik ke rooftop. Miwa sudah menunggumu di sana.',
+                choices: [
+                    { text: 'Lanjut...', next: 'rooftop_find_miwa' }
+                ]
+            },
+
+            rooftop_find_miwa: {
+                bg: 'bg-rooftop',
+                char: 'miwa_sad',
+                speaker: 'Narator',
+                text: 'Miwa duduk sendirian, air mata mengalir di pipinya. Ia terlihat sangat sedih.',
+                choices: [
+                    { text: 'Dekati dia', type: 'positive', next: 'rooftop_approach', effect: { affection: 10 } }
+                ]
+            },
+
+            rooftop_approach: {
+                bg: 'bg-rooftop',
+                char: 'miwa_sad',
+                speaker: '{name}',
+                text: 'Miwa... cerita sama aku. Ada apa?',
+                choices: [
+                    { text: 'Lanjut...', next: 'rooftop_story' }
+                ]
+            },
+
+            rooftop_story: {
+                bg: 'bg-rooftop',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Tadi... orang tuaku telepon. Mereka marah karena nilai matematikaku jelek. Mereka bilang aku nggak bisa jadi dokter kalau seperti ini... Tapi aku nggak mau jadi dokter!',
+                choices: [
+                    { text: '"Jangan dengarkan mereka. Kamu hebat!"', type: 'positive', next: 'rooftop_comfort', effect: { affection: 15 } },
+                    { text: '"Mungkin kamu harus belajar lebih keras."', type: 'neutral', next: 'rooftop_realistic', effect: { affection: 0 } }
+                ]
+            },
+
+            rooftop_comfort: {
+                bg: 'bg-rooftop',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: '{name}... terima kasih. Kamu selalu mendukungku...',
+                choices: [
+                    { text: 'Peluk dia', type: 'positive', next: 'rooftop_hug', effect: { affection: 25 } },
+                    { text: 'Tepuk bahunya', type: 'neutral', next: 'rooftop_pat', effect: { affection: 10 } }
+                ]
+            },
+
+            rooftop_hug: {
+                bg: 'bg-rooftop',
+                char: 'miwa_shy',
+                speaker: 'Narator',
+                text: 'Kamu memeluknya. Miwa terkejut sejenak, lalu ia membalas pelukanmu sambil menangis di bahumu. Ini momen yang sangat emosional.',
+                choices: [
+                    { text: '"Aku di sini. Kamu nggak sendirian."', next: 'rooftop_bond', effect: { affection: 20 } }
+                ]
+            },
+
+            rooftop_bond: {
+                bg: 'bg-rooftop',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: '{name}... kamu sangat penting buat aku. Serius. Aku nggak tahu apa yang akan terjadi kalau nggak ada kamu...',
+                choices: [
+                    { text: 'Lanjut...', next: 'day15_festival_invite', effect: { affection: 15 } }
+                ]
+            },
+
+            rooftop_pat: {
+                bg: 'bg-rooftop',
+                char: 'miwa_neutral',
+                speaker: 'Narator',
+                text: 'Kamu menepuk bahunya dengan lembut. Ia tersenyum kecil.',
+                choices: [
+                    { text: 'Lanjut...', next: 'day15_festival_invite', effect: { affection: 10 } }
+                ]
+            },
+
+            rooftop_realistic: {
+                bg: 'bg-rooftop',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Iya... kamu benar. Aku harus lebih berusaha...',
+                choices: [
+                    { text: 'Lanjut...', next: 'day15_festival_invite', effect: { affection: 0 } }
+                ]
+            },
+
+            day15_festival_invite: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: '{name}! Akhir pekan ini ada festival musim semi! Kamu... mau pergi bareng aku?',
+                choices: [
+                    { text: '"Tentu! Aku mau!"', type: 'positive', next: 'festival_accept', effect: { affection: 20, memory: { festival_attended: true } } },
+                    { text: '"Maaf, aku ada urusan."', type: 'negative', next: 'festival_reject', effect: { affection: -20 } }
+                ]
+            },
+
+            festival_accept: {
+                bg: 'bg-classroom',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'Benarkah?! Y-yay! Aku senang sekali! Um... aku akan pakai yukata kesayangan aku!',
+                choices: [
+                    { text: 'Lanjut ke festival', next: 'festival_day', effect: { day: 16, time: 'Sore' } }
+                ]
+            },
+
+            festival_reject: {
+                bg: 'bg-classroom',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Oh... iya nggak apa-apa. Lain kali aja mungkin...',
+                choices: [
+                    { text: 'Lanjut...', next: 'bad_ending_path' }
+                ]
+            },
+
+            festival_day: {
+                bg: 'bg-festival',
+                char: 'miwa_kimono',
+                speaker: 'Narator',
+                text: 'Hari festival tiba. Miwa datang dengan yukata cantik berwarna pink dengan motif bunga sakura. Rambutnya dihias dengan kanzashi. Ia terlihat sangat cantik malam ini.',
+                choices: [
+                    { text: '"Miwa... kamu cantik sekali..."', type: 'positive', next: 'festival_compliment', effect: { affection: 15, memory: { complimented_at_festival: true } } },
+                    { text: '"Ayo mulai keliling!"', type: 'neutral', next: 'festival_start', effect: { affection: 5 } }
+                ]
+            },
+
+            festival_compliment: {
+                bg: 'bg-festival',
+                char: 'miwa_kimono',
+                speaker: 'Miwa',
+                text: 'M-makasih... kamu juga keren kok... Aku... aku sengaja pakai yukata terbaik aku hari ini...',
+                choices: [
+                    { text: '"Kamu berhasil. Kamu terlihat memukau."', next: 'festival_start', effect: { affection: 10 } }
+                ]
+            },
+
+            festival_start: {
+                bg: 'bg-festival',
+                char: 'miwa_kimono',
+                speaker: 'Narator',
+                text: 'Kalian berkeliling festival. Ada banyak stand makanan, permainan, dan lampion yang indah. Suasananya sangat meriah dan romantis.',
+                choices: [
+                    { text: 'Main game tembak', next: 'festival_game' },
+                    { text: 'Beli takoyaki', next: 'festival_food', effect: { money: -500 } },
+                    { text: 'Lanjut ke kembang api', next: 'festival_fireworks' }
+                ]
+            },
+
+            festival_game: {
+                bg: 'bg-festival',
+                char: 'miwa_kimono',
+                speaker: 'Miwa',
+                text: 'Wah, kamu jago! Dapat boneka!',
+                choices: [
+                    { text: 'Berikan boneka ke Miwa', type: 'positive', next: 'festival_give_prize', effect: { affection: 15, money: -300 } },
+                    { text: 'Simpan boneka', type: 'neutral', next: 'festival_fireworks', effect: { affection: -5, money: -300 } }
+                ]
+            },
+
+            festival_give_prize: {
+                bg: 'bg-festival',
+                char: 'miwa_kimono',
+                speaker: 'Miwa',
+                text: 'B-buat aku?! Terima kasih {name}! Aku akan jaga boneka ini selamanya!',
+                choices: [
+                    { text: 'Lanjut ke kembang api', next: 'festival_fireworks', effect: { affection: 10 } }
+                ]
+            },
+
+            festival_food: {
+                bg: 'bg-festival',
+                char: 'miwa_kimono',
+                speaker: 'Miwa',
+                text: 'Enak sekali! Terima kasih sudah traktir! Hari ini... hari terbaik aku...',
+                choices: [
+                    { text: 'Lanjut ke kembang api', next: 'festival_fireworks', effect: { affection: 10 } }
+                ]
+            },
+
+            festival_fireworks: {
+                bg: 'bg-fireworks',
+                char: 'miwa_kimono',
+                speaker: 'Narator',
+                text: 'Kembang api dimulai. Langit malam dipenuhi cahaya warna-warni yang indah. Miwa berdiri di sampingmu, terpesona oleh keindahannya.',
+                choices: [
+                    { text: 'Lanjut...', next: 'festival_moment' }
+                ]
+            },
+
+            festival_moment: {
+                bg: 'bg-fireworks',
+                char: 'miwa_kimono',
+                speaker: 'Miwa',
+                text: '{name}... aku senang sekali malam ini. Terima kasih sudah mau menemani aku. Ini... momen terindah dalam hidupku.',
+                choices: [
+                    { text: '"Aku juga senang, Miwa."', next: 'festival_hand' }
+                ]
+            },
+
+            festival_hand: {
+                bg: 'bg-fireworks',
+                char: 'miwa_kimono',
+                speaker: 'Narator',
+                text: 'Tangan kalian perlahan bersentuhan. Kali ini, Miwa tidak menarik tangannya. Malah, ia menggenggam tanganmu lebih erat.',
+                choices: [
+                    { text: 'Genggam tangannya erat', type: 'positive', next: 'confession_trigger', effect: { affection: 30 } },
+                    { text: 'Biarkan saja', type: 'neutral', next: 'bad_ending_path', effect: { affection: 10 } }
+                ]
+            },
+
+            confession_trigger: {
+                bg: 'bg-fireworks',
+                char: 'miwa_kimono',
+                speaker: 'Miwa',
+                text: '{name}... ada yang ingin aku bilang... Ini penting...',
+                choices: [
+                    { text: 'Dengarkan dengan serius', next: 'miwa_confession' }
+                ]
+            },
+
+            miwa_confession: {
+                bg: 'bg-fireworks',
+                char: 'miwa_kimono',
+                speaker: 'Miwa',
+                text: 'Sejak pertama kali kita bertemu waktu tabrakan itu... aku merasa berbeda. Kamu orang pertama yang benar-benar mendengarkan aku. Yang mendukung mimpiku... {name}, aku... aku suka sama kamu.',
+                choices: [
+                    { text: '"Aku juga suka sama kamu, Miwa."', type: 'positive', next: 'confession_accepted', effect: { affection: 50, memory: { confessed: true, dating: true } } },
+                    { text: '"Maaf... aku belum siap."', type: 'negative', next: 'confession_rejected', effect: { affection: -30, memory: { rejected_confession: true } } }
+                ]
+            },
+
+            confession_accepted: {
+                bg: 'bg-fireworks',
+                char: 'miwa_kimono',
+                speaker: 'Miwa',
+                text: 'Benarkah?! {name}... aku... aku sangat bahagia! Ini... ini seperti mimpi!',
+                choices: [
+                    { text: 'Peluk dia', next: 'dating_start', effect: { affection: 20 } }
+                ]
+            },
+
+            dating_start: {
+                bg: 'bg-fireworks',
+                char: 'miwa_kimono',
+                speaker: 'Narator',
+                text: 'Kalian resmi berpacaran! Kembang api meledak di langit seolah merayakan momen indah ini. Perasaan hangat memenuhi hatimu. Ini baru awal dari cerita cinta kalian.',
+                choices: [
+                    { text: 'Pulang bersama', next: 'dating_phase_intro', effect: { time: 'Malam', day: 17 } }
+                ]
+            },
+
+            confession_rejected: {
+                bg: 'bg-fireworks',
+                char: 'miwa_sad',
+                speaker: 'Miwa',
+                text: 'Oh... aku mengerti. Maaf sudah membuat kamu tidak nyaman... Aku... aku pulang duluan ya...',
+                choices: [
+                    { text: 'Biarkan dia pergi', next: 'bad_ending_path' }
+                ]
+            },
+
+            dating_phase_intro: {
+                bg: 'bg-room',
+                char: null,
+                speaker: 'Narator',
+                text: 'Sekarang kamu dan Miwa resmi pacaran! Hubungan kalian berkembang ke level yang berbeda. Ada banyak hal baru yang bisa kalian lakukan bersama.',
+                choices: [
+                    { text: 'Lanjut...', next: 'dating_day1' }
+                ]
+            },
+
+            dating_day1: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Pagi, {name}~ Hehe... rasanya aneh tapi senang bisa manggil kamu pacarku sekarang!',
+                choices: [
+                    { text: '"Aku juga senang, Miwa."', next: 'dating_school_day' }
+                ]
+            },
+
+            dating_school_day: {
+                bg: 'bg-classroom',
+                char: 'miwa_happy',
+                speaker: 'Narator',
+                text: 'Hari di sekolah terasa berbeda. Kalian sering bertatapan dan tersenyum. Setelah sekolah, Miwa mengajakmu kencan.',
+                choices: [
+                    { text: 'Kencan ke Cafe', next: 'date_cafe', effect: { memory: { dates_count: 1, went_to_cafe: true } } },
+                    { text: 'Kencan ke Park', next: 'date_park', effect: { memory: { dates_count: 1, went_to_park: true } } }
+                ]
+            },
+
+            date_cafe: {
+                bg: 'bg-cafe',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Wah, cafe ini lucu sekali! Terima kasih sudah ngajak aku, {name}!',
+                choices: [
+                    { text: 'Pesan makanan', next: 'date_cafe_order', effect: { money: -1000 } }
+                ]
+            },
+
+            date_cafe_order: {
+                bg: 'bg-cafe',
+                char: 'miwa_happy',
+                speaker: 'Narator',
+                text: 'Kalian memesan kopi dan kue. Miwa terlihat sangat senang. Suasananya hangat dan nyaman.',
+                choices: [
+                    { text: 'Ngobrol tentang masa depan', type: 'positive', next: 'date_cafe_future', effect: { affection: 10 } },
+                    { text: 'Ngobrol santai', type: 'neutral', next: 'date_cafe_casual', effect: { affection: 5 } }
+                ]
+            },
+
+            date_cafe_future: {
+                bg: 'bg-cafe',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: '{name}... kamu pikir kita akan tetap bersama setelah lulus? Aku... aku nggak mau kehilangan kamu...',
+                choices: [
+                    { text: '"Tentu saja. Aku akan selalu di sisimu."', type: 'positive', next: 'date_cafe_promise', effect: { affection: 20 } },
+                    { text: '"Kita lihat nanti aja deh."', type: 'neutral', next: 'date_cafe_uncertain', effect: { affection: 5 } }
+                ]
+            },
+
+            date_cafe_promise: {
+                bg: 'bg-cafe',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'Aku... aku juga akan selalu bersamamu, {name}. Apapun yang terjadi.',
+                choices: [
+                    { text: 'Pegang tangannya di meja', type: 'positive', next: 'date_cafe_hand', effect: { affection: 15 } },
+                    { text: 'Tersenyum', type: 'neutral', next: 'date_cafe_end', effect: { affection: 5 } }
+                ]
+            },
+
+            date_cafe_hand: {
+                bg: 'bg-cafe',
+                char: 'miwa_shy',
+                speaker: 'Narator',
+                text: 'Kamu menggenggam tangannya di atas meja. Miwa tersenyum lembut, pipinya merona. Momen yang sangat manis.',
+                choices: [
+                    { text: 'Lanjut...', next: 'date_cafe_end', effect: { affection: 10 } }
+                ]
+            },
+
+            date_cafe_uncertain: {
+                bg: 'bg-cafe',
+                char: 'miwa_neutral',
+                speaker: 'Miwa',
+                text: 'Oh... iya sih. Kita nggak tahu yang akan terjadi...',
+                choices: [
+                    { text: 'Lanjut...', next: 'date_cafe_end' }
+                ]
+            },
+
+            date_cafe_casual: {
+                bg: 'bg-cafe',
+                char: 'miwa_happy',
+                speaker: 'Narator',
+                text: 'Kalian mengobrol santai tentang hal-hal ringan. Tertawa bersama. Suasana menyenangkan.',
+                choices: [
+                    { text: 'Lanjut...', next: 'date_cafe_end', effect: { affection: 5 } }
+                ]
+            },
+
+            date_cafe_end: {
+                bg: 'bg-cafe',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Aku senang sekali bisa kencan sama kamu, {name}. Ayo pulang!',
+                choices: [
+                    { text: 'Pulang', next: 'dating_progress', effect: { time: 'Sore', energy: -20 } }
+                ]
+            },
+
+            date_park: {
+                bg: 'bg-park',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Taman ini indah sekali! Bunga sakuranya masih mekar! Ayo kita duduk di bangku itu!',
+                choices: [
+                    { text: 'Duduk di bangku', next: 'date_park_sit', effect: { energy: -10 } }
+                ]
+            },
+
+            date_park_sit: {
+                bg: 'bg-park',
+                char: 'miwa_happy',
+                speaker: 'Narator',
+                text: 'Kalian duduk di bangku taman sambil menikmati pemandangan bunga sakura yang berjatuhan.',
+                choices: [
+                    { text: 'Peluk Miwa', type: 'positive', next: 'date_park_hug', effect: { affection: 25 } },
+                    { text: 'Ngobrol saja', type: 'neutral', next: 'date_park_talk', effect: { affection: 10 } }
+                ]
+            },
+
+            date_park_hug: {
+                bg: 'bg-park',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: '{name}... ada yang lihat... tapi... aku nggak mau lepas...',
+                choices: [
+                    { text: '"Nggak apa-apa. Aku ingin peluk kamu."', type: 'positive', next: 'date_park_hug_accept', effect: { affection: 20 } },
+                    { text: 'Lepaskan pelukan', type: 'neutral', next: 'date_park_talk', effect: { affection: 5 } }
+                ]
+            },
+
+            date_park_hug_accept: {
+                bg: 'bg-park',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: 'Aku juga... ingin dipeluk kamu... {name}...',
+                choices: [
+                    { text: 'Lanjut...', next: 'date_park_moment' }
+                ]
+            },
+
+            date_park_moment: {
+                bg: 'bg-park',
+                char: 'miwa_shy',
+                speaker: 'Narator',
+                text: 'Kalian berpelukan erat di bawah pohon sakura. Kelopak bunga berjatuhan di sekitar kalian. Momen yang sangat romantis dan indah.',
+                choices: [
+                    { text: 'Cium keningnya', type: 'positive', next: 'date_park_kiss', effect: { affection: 30, memory: { first_kiss: true } } },
+                    { text: 'Tetap peluk', type: 'neutral', next: 'date_park_end', effect: { affection: 15 } }
+                ]
+            },
+
+            date_park_kiss: {
+                bg: 'bg-park',
+                char: 'miwa_shy',
+                speaker: 'Miwa',
+                text: '{name}... itu... ciuman pertama aku... Aku... aku sangat bahagia...',
+                choices: [
+                    { text: '"Aku juga bahagia, Miwa."', next: 'date_park_end', effect: { affection: 20 } }
+                ]
+            },
+
+            date_park_talk: {
+                bg: 'bg-park',
+                char: 'miwa_happy',
+                speaker: 'Narator',
+                text: 'Kalian mengobrol santai sambil menikmati angin sepoi-sepoi dan pemandangan.',
+                choices: [
+                    { text: 'Lanjut...', next: 'date_park_end', effect: { affection: 10 } }
+                ]
+            },
+
+            date_park_end: {
+                bg: 'bg-park',
+                char: 'miwa_happy',
+                speaker: 'Miwa',
+                text: 'Terima kasih sudah menemani aku hari ini, {name}! Hari ini... hari yang tidak akan pernah aku lupakan!',
+                choices: [
+                    { text: 'Pulang', next: 'dating_progress', effect: { time: 'Sore', energy: -15 } }
+                ]
+            },
+
+            dating_progress: {
+                bg: 'bg-room',
+                char: null,
+                speaker: 'Narator',
+                text: 'Hubungan kalian semakin dalam. Beberapa minggu berlalu dengan penuh kebahagiaan. Saatnya menentukan akhir dari cerita ini...',
+                choices: [
+                    { text: 'Lanjut ke ending', next: 'ending_check' }
+                ]
+            },
+
+            bad_ending_path: {
+                bg: 'bg-sunset',
+                char: null,
+                speaker: 'Narator',
+                text: 'Hubunganmu dengan Miwa tidak berkembang seperti yang diharapkan...',
+                choices: [
+                    { text: 'Lanjut...', next: 'ending_check' }
+                ]
+            },
+
+            ending_check: {
+                bg: 'bg-sunset',
+                char: null,
+                speaker: 'Narator',
+                text: 'Waktu berlalu... Saatnya menentukan akhir dari cerita ini.',
+                choices: [
+                    { text: 'Lihat Ending', next: 'determine_ending' }
+                ]
+            }
+        };
+
+        function showNotification(title, text) {
+            const notif = document.getElementById('notification');
+            notif.querySelector('.notif-title').textContent = title;
+            notif.querySelector('.notif-text').textContent = text;
+            notif.classList.add('show');
+            setTimeout(() => {
+                notif.classList.remove('show');
+            }, 2500);
+        }
+
+        function updateStats() {
+            document.getElementById('stat-day').textContent = gameState.day;
+            document.getElementById('stat-time').textContent = gameState.time;
+            document.getElementById('stat-affection').textContent = Math.min(100, Math.max(0, gameState.affection));
+            document.getElementById('stat-energy').textContent = Math.max(0, Math.min(100, gameState.energy));
+            document.getElementById('stat-money').textContent = gameState.money;
+
+            document.getElementById('affection-bar').style.width = Math.min(100, Math.max(0, gameState.affection)) + '%';
+            document.getElementById('energy-bar').style.width = Math.max(0, Math.min(100, gameState.energy)) + '%';
+        }
+
+        function applyEffect(effect) {
+            if (!effect) return;
+            
+            if (effect.affection) {
+                gameState.affection += effect.affection;
+                if (effect.affection > 0) {
+                    showNotification('💕 Affection', `+${effect.affection}%`);
+                } else {
+                    showNotification('💔 Affection', `${effect.affection}%`);
+                }
+            }
+            if (effect.energy !== undefined) {
+                gameState.energy = Math.max(0, Math.min(100, gameState.energy + effect.energy));
+            }
+            if (effect.money !== undefined) {
+                gameState.money += effect.money;
+            }
+            if (effect.time) {
+                gameState.time = effect.time;
+            }
+            if (effect.day !== undefined) {
+                gameState.day = effect.day;
+            }
+            if (effect.memory) {
+                Object.assign(gameState.memory, effect.memory);
+            }
+            if (effect.flags) {
+                Object.assign(gameState.flags, effect.flags);
+            }
+            if (effect.useItem) {
+                useItem(effect.useItem);
+            }
+            updateStats();
+        }
+
+        let isTyping = false;
+        let currentText = '';
+        let typingInterval = null;
+
+        function skipText() {
+            if (isTyping) {
+                isTyping = false;
+                if (typingInterval) clearInterval(typingInterval);
+                document.getElementById('text-content').textContent = currentText;
+            }
+        }
+
+        function typeWriter(text, element, speed = 20) {
+            currentText = text;
+            element.textContent = '';
+            isTyping = true;
+            let i = 0;
+            
+            if (typingInterval) clearInterval(typingInterval);
+            
+            typingInterval = setInterval(() => {
+                if (!isTyping) {
+                    clearInterval(typingInterval);
+                    return;
+                }
+                
+                if (i < text.length) {
+                    element.textContent += text.charAt(i);
+                    i++;
+                } else {
+                    clearInterval(typingInterval);
+                    isTyping = false;
+                }
+            }, speed);
+        }
+
+        function setCharacterImage(charKey) {
+            const char = document.getElementById('character');
+            if (charKey && characterImages[charKey]) {
+                char.style.backgroundImage = `url('${characterImages[charKey]}')`;
+                char.classList.add('active');
+            } else {
+                char.style.backgroundImage = '';
+                char.classList.remove('active');
+            }
+        }
+
+        function setSpeakerName(speaker) {
+            const speakerElement = document.getElementById('speaker-name');
+            speakerElement.textContent = speaker;
+            
+            if (speaker === gameState.playerName) {
+                speakerElement.classList.add('player-speaking');
+            } else {
+                speakerElement.classList.remove('player-speaking');
+            }
+        }
+
+        function loadScene(sceneId) {
+            console.log('Loading scene:', sceneId);
+            
+            if (sceneId === 'determine_ending') {
+                determineEnding();
+                return;
+            }
+
+            const scene = scenes[sceneId];
+            if (!scene) {
+                console.error('Scene not found:', sceneId);
+                return;
+            }
+
+            gameState.currentScene = sceneId;
+            gameState.history.push(sceneId);
+
+            if (scene.autoAction) {
+                if (scene.autoAction === 'openShop') {
+                    setTimeout(() => {
+                        openShop();
+                        document.getElementById('shop-menu').style.display = 'flex';
+                    }, 500);
+                }
+                return;
+            }
+
+            const bg = document.getElementById('background');
+            if (scene.bg) {
+                bg.className = scene.bg;
+            }
+
+            const speakerName = scene.speaker ? scene.speaker.replace(/{name}/g, gameState.playerName) : 'Narator';
+            setSpeakerName(speakerName);
+
+            const text = scene.text.replace(/{name}/g, gameState.playerName);
+            const textElement = document.getElementById('text-content');
+            typeWriter(text, textElement);
+
+            setCharacterImage(scene.char);
+
+            if (scene.effect) {
+                applyEffect(scene.effect);
+            }
+
+            const choicesContainer = document.getElementById('choices-container');
+            choicesContainer.innerHTML = '';
+            
+            let choicesToShow = scene.choices;
+            if (typeof scene.choices === 'function') {
+                choicesToShow = scene.choices();
+            }
+            
+            if (choicesToShow && choicesToShow.length > 0) {
+                setTimeout(() => {
+                    choicesToShow.forEach(choice => {
+                        const btn = document.createElement('button');
+                        btn.className = 'choice-btn ' + (choice.type || 'neutral');
+                        btn.textContent = choice.text.replace(/{name}/g, gameState.playerName);
+                        
+                        if (choice.requireItem && !hasItem(choice.requireItem)) {
+                            btn.disabled = true;
+                            btn.style.opacity = '0.5';
+                        }
+                        
+                        btn.onclick = () => {
+                            playClickSound();
+                            if (choice.effect) applyEffect(choice.effect);
+                            if (choice.next) {
+                                setTimeout(() => loadScene(choice.next), 100);
+                            }
+                        };
+                        choicesContainer.appendChild(btn);
+                    });
+                }, 500);
+            }
+        }
+
+        function determineEnding() {
+            let endingScene = 'ending_regret';
+            
+            if (gameState.memory.dating && gameState.memory.support_dream && gameState.money >= 5000) {
+                endingScene = 'ending_true_love';
+            } else if (gameState.memory.dating && !gameState.memory.support_dream) {
+                endingScene = 'ending_bitter';
+            } else if (gameState.affection >= 50) {
+                endingScene = 'ending_friendzone';
+            }
+            
+            showEnding(endingScene);
+        }
+
+        function showEnding(endingType) {
+            const endings = {
+                'ending_true_love': {
+                    title: '🌸 True Love Ending 🌸',
+                    text: 'Kalian lulus bersama. Miwa diterima di universitas sastra impiannya. Kalian berjanji untuk tetap bersama dan saling mendukung. Ini baru awal dari perjalanan panjang kalian berdua. Cinta sejati memang ada, dan kalian menemukannya.'
+                },
+                'ending_bitter': {
+                    title: '💔 Bitter Separation',
+                    text: 'Meski kalian saling mencintai, Miwa memilih untuk mengejar mimpinya sendiri. Kalian berpisah dengan air mata. Kadang cinta tidak cukup untuk mempertahankan hubungan. Mungkin di masa depan, takdir akan mempertemukan kalian lagi.'
+                },
+                'ending_friendzone': {
+                    title: '🤝 Friend Zone Ending',
+                    text: 'Kalian tetap berteman baik sampai lulus. Tidak semua cerita cinta berakhir dengan bersama, dan itu tidak apa-apa. Persahabatan yang kalian miliki tetap berharga dan akan bertahan selamanya.'
+                },
+                'ending_regret': {
+                    title: '😔 Regret Ending',
+                    text: 'Waktu tidak bisa diputar ulang. Sementara kau sibuk dengan hal lain, Miwa perlahan menjauh. Kesempatan untuk memiliki cinta sejati telah pergi. Yang tersisa hanya penyesalan dan pertanyaan "bagaimana jika".'
+                }
+            };
+
+            const ending = endings[endingType] || endings['ending_regret'];
+            document.getElementById('ending-title').textContent = ending.title;
+            document.getElementById('ending-text').textContent = ending.text;
+            document.getElementById('ending-screen').style.display = 'flex';
+        }
+
+        function saveGame(slot) {
+            const saveData = {
+                ...gameState,
+                saveDate: new Date().toLocaleString('id-ID')
+            };
+            localStorage.setItem(`osaka_spring_save_${slot}`, JSON.stringify(saveData));
+            showNotification('Tersimpan!', `Slot ${slot}`);
+            closeSaveMenu();
+        }
+
+        function loadGame(slot) {
+            const saveData = localStorage.getItem(`osaka_spring_save_${slot}`);
+            if (saveData) {
+                const parsed = JSON.parse(saveData);
+                gameState = { ...parsed };
+                updateStats();
+                loadScene(gameState.currentScene);
+                showNotification('Loaded!', `Slot ${slot}`);
+                closeSaveMenu();
+            } else {
+                showNotification('Error', 'Slot kosong!');
+            }
+        }
+
+        function openSaveMenu() {
+            document.getElementById('save-load-title').textContent = 'Save Game';
+            renderSaveSlots('save');
+            document.getElementById('save-load-menu').style.display = 'flex';
+        }
+
+        function openLoadMenu() {
+            document.getElementById('save-load-title').textContent = 'Load Game';
+            renderSaveSlots('load');
+            document.getElementById('save-load-menu').style.display = 'flex';
+        }
+
+        function closeSaveMenu() {
+            document.getElementById('save-load-menu').style.display = 'none';
+        }
+
+        function renderSaveSlots(mode) {
+            const container = document.getElementById('save-slots');
+            container.innerHTML = '';
+            
+            for (let i = 1; i <= 6; i++) {
+                const saveData = localStorage.getItem(`osaka_spring_save_${i}`);
+                const slot = document.createElement('div');
+                slot.className = 'save-slot ' + (saveData ? '' : 'empty');
+                
+                if (saveData) {
+                    const parsed = JSON.parse(saveData);
+                    slot.innerHTML = `
+                        <div class="save-slot-number">Slot ${i}</div>
+                        <div class="save-info">
+                            Hari ${parsed.day}<br>
+                            Affection: ${parsed.affection}%
+                        </div>
+                    `;
+                } else {
+                    slot.innerHTML = `
+                        <div class="save-slot-number">Slot ${i}</div>
+                        <div class="save-info">Kosong</div>
+                    `;
+                }
+                
+                slot.onclick = () => {
+                    playClickSound();
+                    if (mode === 'save') {
+                        saveGame(i);
+                    } else {
+                        loadGame(i);
+                    }
+                };
+                
+                container.appendChild(slot);
+            }
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById('player-name-input').value.trim();
+            if (nameInput) {
+                gameState.playerName = nameInput;
+            }
+            
+            enableAudio();
+            playClickSound();
+            playBGM();
+            
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-wrapper').style.display = 'flex';
+            
+            updateStats();
+            
+            setTimeout(() => {
+                loadScene('prolog_start');
+            }, 100);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (document.getElementById('save-load-menu').style.display === 'flex') {
+                    closeSaveMenu();
+                }
+                if (document.getElementById('shop-menu').style.display === 'flex') {
+                    closeShop();
+                }
+            }
+            if (e.key === ' ' || e.key === 'Enter') {
+                if (isTyping) {
+                    skipText();
+                }
+            }
+        });
+
+        document.getElementById('dialogue-text').addEventListener('click', () => {
+            if (isTyping) {
+                skipText();
+            }
+        });
+
+        updateStats();
+        console.log('🎮 Game ready! GitHub Pages optimized version');
+    </script>
+</body>
+</html>
